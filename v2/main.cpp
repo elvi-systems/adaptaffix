@@ -120,8 +120,8 @@ struct Runtime {
           if (editable(w[i]) && editable(it->right_word) &&
               it->right_word != w[i])
             arcs.push_back({i + 1, {it->right_word}, 100, "confirmed"});
-          if (i) {
-            auto &prev = graph[i - 1];
+          for (int j = max(0, i - 2); j < i; ++j) {
+            auto &prev = graph[j];
             prev.erase(remove_if(prev.begin(), prev.end(),
                                  [&](const Arc &a) { return a.end > i; }),
                        prev.end());
@@ -239,13 +239,19 @@ int main(int argc, char **argv) try {
     throw runtime_error("need weights, mode, threshold");
   int mode = stoi(argv[5]);
   float cut = stof(argv[6]);
-  if (mode < 0 || (mode > 3 && mode != 5 && mode != 6 && mode != 7) ||
+  if (mode < 0 ||
+      (mode > 3 && mode != 5 && mode != 6 && mode != 7 && mode != 8 &&
+       mode != 9) ||
       !isfinite(cut))
     throw runtime_error("bad mode/threshold");
   if (mode >= 5)
     rt.spans = make_unique<Spans>(rt.e);
-  if (mode == 7)
+  if (mode >= 7)
     rt.spans->tail.load(argv[1]);
+  if (mode >= 8)
+    rt.spans->phrases.load(argv[1]);
+  if (mode == 9)
+    rt.spans->phrases.cautious = true;
   if (mode)
     rt.m.load(argv[4]);
   if (argc == 8)

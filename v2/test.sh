@@ -28,5 +28,18 @@ for i in {1..200};do echo 'yarın sabah erken kalkalım'; done |python domain.py
 test -s "$tmp/tr.domain"
 test "$(echo 'yarın sabah erkan kalkalım' | ./aff2 "$tmp/tr" tr predict - 0 1)" = 'yarın sabah erken kalkalım'
 ${CXX:-c++} -std=c++17 span_test.cpp -o "$tmp/check"
+printf "P 10 yarın sabah erken\nP 3 yarın silme\nE 2 a e\n" > "$tmp/tr.phrases"
 "$tmp/check" "$tmp/tr"
+# Multiple noisy decodes of one source only count once.
+printf "a\tkitab\tkitap\na\tkitab\tkitap\nb\tkitab\tkitap\n" > "$tmp/pairs"
+python phrases.py demo.txt "$tmp/pairs" | grep -qx "E 2 b p"
+# A confirmed veto at position 2 must suppress an overlapping 3-input edge.
+printf 'P 100 yarın sabah erken\n' > "$tmp/tr.phrases"
+echo 'ya rınsabah erken' | ./aff2 "$tmp/tr" tr learn "$tmp/veto" 2 erken
+python - "$tmp/toy.aff" <<'PY'
+import sys
+open(sys.argv[1],'wb').write(b'AAF2'+bytes(34498*4))
+PY
+echo 'ya rınsabah erken' | ./aff2 "$tmp/tr" tr dump "$tmp/toy.aff" 8 1 | grep -q '0 3 .*respacing yarın sabah erken'
+if echo 'ya rınsabah erken' | ./aff2 "$tmp/tr" tr dump "$tmp/toy.aff" 8 1 "$tmp/veto" | grep -q '0 3 '; then exit 1; fi
 echo 'ok'

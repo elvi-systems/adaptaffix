@@ -1,5 +1,6 @@
 #pragma once
 #include "compact.hpp"
+#include "phrase.hpp"
 namespace aff {
 // Normalized Turkish graphemes. Preserve vowel distinctions except ı/i,
 // model soft g as lengthening, and collapse common voicing alternations.
@@ -36,6 +37,7 @@ struct Spans {
   Engine &e;
   vector<U> phon;
   Tail tail;
+  PhraseIndex phrases;
   PairDirectory directory;
   explicit Spans(Engine &engine) : e(engine), directory(engine.lex) {
     if (e.tr) {
@@ -69,6 +71,7 @@ struct Spans {
           votes[m.right_word]++;
       }
     }
+    phrases.search(lex, w, i, add);
     if (votes.size() == 1 && votes.begin()->second >= 2)
       add(1, {votes.begin()->first}, 6, "personal");
     if (!f) {

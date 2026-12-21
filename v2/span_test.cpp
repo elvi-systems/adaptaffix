@@ -20,6 +20,10 @@ int main(int argc, char **argv) {
         return true;
     return false;
   };
+  s.phrases.load(argv[1]);
+  assert(has("yarınsabaherken", 0, "respacing", "yarın sabah erken"));
+  assert(has("yarınsabaherkan", 0, "channel", "yarın sabah erken"));
+  assert(!has("yarınsilme", 0, "respacing", "yarın silme"));
   assert(has("yarınsabah", 0, "split", "yarın sabah"));
   assert(has("sa bah", 0, "join", "sabah"));
   assert(has("yarı nsabah", 0, "boundary", "yarın sabah"));

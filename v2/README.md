@@ -1,4 +1,4 @@
-# AdaptAffix 2.2 · experimental
+# AdaptAffix 2.3 · experimental
 
 [Quick start and example pack](demo.md)
 
@@ -81,3 +81,18 @@ Mode 7 adds a second pronunciation index to mode 6. It reads rows 40,001 through
 ```
 
 The replay score rose by just one net word edit over mode 6. Start with mode 5 for review, especially if repetitions are meaningful. All span modes are experimental. The score threshold must be validated for your corpus.
+
+## 2.3 · Phrase search
+
+Mode 8 adds a dictionary of up to 32,000 two- and three-word phrases plus up to 64 directional character edits to mode 7. Mode 9 penalizes spacing proposals without positive external pair evidence. Both include the optional long-loop behavior of mode 6. For applications that must preserve intentional repetition, use mode 5 or keep the raw transcript alongside every suggestion.
+
+Build a sidecar from independently collected lowercase text and a separate set of aligned transcripts. Each TSV row has a prompt ID, recognized text and verified text. Use one ID for all noisy versions of the same prompt. A repeated edit contributes at most one vote per ID. Provide an empty TSV to test spacing alone.
+
+```bash
+python phrases.py local/tr.contexts local/train.tsv > local/tr.phrases
+./aff2 local/tr tr dump local/model.aff 8 3.25 < normalized.txt
+```
+
+Each P row holds a count and phrase. Each E row holds a count and two short character strings with a dash for the empty side. The pack can contain sensitive training phrases. Keep personal files local and exclude all evaluation material. The builder expects a finite training sample and keeps counts in RAM. Only the decoder runs on-device.
+
+The decoder concatenates up to three input words. It probes a packed index for an exact normalized spelling and, if a word is unfamiliar, tries one learned edit at each matching position. It verifies the full key on lookup. There is no free-form generation. Very long, unfamiliar or heavily distorted phrases often remain unchanged. Accuracy varied by language and the stricter mode regressed in our replay. Keep these as opt-in experiments.
