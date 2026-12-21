@@ -1,4 +1,4 @@
-# AdaptAffix 2.5 · experimental
+# AdaptAffix 2.6 · experimental
 
 [Quick start and example pack](demo.md)
 
@@ -8,7 +8,7 @@ CPU post-editor for normalized text. Keep the source transcript and treat change
 
 1. Preserve protected tokens, digits, very short words, unsupported letters and familiar contexts. The host supplies language and normalized UTF-8 tokens. Turkish lowercasing must distinguish I and İ.
 2. Search shared deletion signatures and a coarse sound key for nearby words. Turkish mode can remove one recognized suffix, try a related stem with a matching last vowel class and reattach the suffix. This approximate rule can propose nonexistent words. It is not a full morphological analyzer.
-3. Keep up to four replacements per position, ranked by unigrams, left and right bigrams, edit distance, sound similarity and affix features. The original word remains available. The search has no predetermined confusion pairs. It cannot insert missing words or merge or split tokens.
+3. Keep up to four replacements per position, ranked by unigrams, left and right bigrams, edit distance, sound similarity and affix features. The original word remains available. The base search has no predetermined confusion pairs. Modes 5 and above add span edits.
 4. Score the 24 features with a small feed-forward network. The optional reranker uses seven hashed word and suffix slots, learned positions, a single cross-attention query, a residual connection and a feed-forward output. In cascade mode, only candidates with an absolute classifier logit under 2.5 go to attention. This is a small Transformer-style reranker, not a generative language model.
 5. Change a token only if its best score exceeds the chosen threshold. The host should display differences to the user. Never execute a command on the strength of a predicted correction.
 
@@ -120,3 +120,17 @@ Mode 16 extends mode 14. It applies the same long-loop detector, then checks for
 This handles one specific decoder failure. A speaker who intentionally repeats a phrase could lose genuine words. Use mode 5 to disable loop removal, keep the source transcript and display proposed edits. The loop proposal has a score of 101, so a cutoff of 99 still permits it.
 
 On the reused speech replay, two outliers explain the entire improvement from mode 14. Independent recordings are needed before making claims about accuracy in everyday use. No neural boundary model or additional weights are required.
+
+## 2.6 · Faster lookup with unchanged scores
+
+Mode 16 still uses the 2.5 weights, thresholds and text format. All modes now use the high 14 bits of a key to restrict the search in sorted word signatures and bigrams. Short buckets use a linear scan and crowded buckets use binary search. The bridge search shares the bigram index. Word IDs fit in 16 bits under the enforced 40,000-word cap. Edit distance skips common prefixes and suffixes after the original length checks.
+
+The two Linux release binaries produced identical mode 16 candidate dumps and predictions across 216 stored transcripts, 6,000 synthetic tests, development and control inputs. Replay remained at 752 edits on 4,494 words (83.27% using 100 × (1 − WER)). Only 41 of 216 transcripts matched exactly. The synthetic exact match was 3,061 of 6,000.
+
+| Desktop CPU | 2.5 median ms | 2.6 median ms | 2.6 p95 ms | 2.6 peak RSS MiB |
+|---|---:|---:|---:|---:|
+| Turkish | 0.516 | 0.396 | 1.506 | 15.43 |
+| English | 0.182 | 0.173 | 0.506 | 13.80 |
+| Spanish | 0.270 | 0.211 | 0.815 | 14.35 |
+
+Median of three process runs per version on an Intel i5-10210U, 72 transcripts per language, one warmup and five measured calls per input. Timings cover only post-editing after model loading. RSS covers the scorer process including the language pack. The development and evaluation language packs are private. The toy pack checks the interface only. No mobile battery measurement was made.

@@ -54,13 +54,8 @@ struct Tail {
 };
 // A small directory into the sorted pair array bounds the hot bridge search.
 struct PairDirectory {
-  array<unsigned, 16385> offsets{};
   vector<pair<unsigned, U>> bridges;
   explicit PairDirectory(const Lexicon &lex) {
-    for (U entry : lex.bi)
-      offsets[1 + (entry >> 50)]++;
-    for (size_t i = 1; i < offsets.size(); i++)
-      offsets[i] += offsets[i - 1];
     for (unsigned i = 0; i < min(size_t(64), lex.words.size()); i++) {
       auto &w = lex.words[i].w;
       if (!protected_word(w) && !latin(w).empty())
@@ -68,14 +63,7 @@ struct PairDirectory {
     }
   }
   float lookup(const Lexicon &lex, U a, U b) const {
-    U key = join(a, b) & ~U(255);
-    unsigned j = key >> 50;
-    for (unsigned i = offsets[j]; i < offsets[j + 1]; ++i) {
-      U v = lex.bi[i];
-      if (v >= key)
-        return (v & ~U(255)) == key ? float(v & 255) / 8 : 0;
-    }
-    return 0;
+    return lex.pairHash(a, b);
   }
 };
 } // namespace aff

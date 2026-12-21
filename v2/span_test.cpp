@@ -3,6 +3,17 @@
 using namespace aff;
 int main(int argc, char **argv) {
   assert(argc == 2);
+  Buckets idx;
+  vector<U> keys{0, 0, 5, U(1) << 50, ~U(0)};
+  keys.insert(keys.begin() + 2, 64, 4);
+  idx.build(keys);
+  for (U x : keys)
+    for (U k : {x - 1, x, x + 1})
+      assert(idx.first(keys, k) == lower_bound(keys.begin(), keys.end(), k));
+  assert(distance2("eklerimiz", "eklerimiz") == 0);
+  assert(distance2("eklerimiz", "eklerimizde") == 2);
+  assert(distance2("eklerimiz", "ekleriniz") == 1);
+  assert(distance2("xyz", "abc") == 3);
   Engine e(argv[1], true);
   Spans s(e);
   Tail tail;

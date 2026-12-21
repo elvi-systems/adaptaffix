@@ -152,9 +152,20 @@ inline int suffix(const string &s) {
       return int(e.size());
   return 0;
 }
-inline int distance2(const string &a, const string &b) {
+inline int distance2(string_view a, string_view b) {
   if (a.size() > 32 || b.size() > 32 || abs(int(a.size()) - int(b.size())) > 2)
     return 3;
+  // Only the mismatched middle contributes to Levenshtein distance.
+  while (!a.empty() && !b.empty() && a.front() == b.front()) {
+    a.remove_prefix(1);
+    b.remove_prefix(1);
+  }
+  while (!a.empty() && !b.empty() && a.back() == b.back()) {
+    a.remove_suffix(1);
+    b.remove_suffix(1);
+  }
+  if (a.empty() || b.empty())
+    return int(a.size() + b.size());
   int d[33];
   for (int j = 0; j <= int(b.size()); j++)
     d[j] = j;
@@ -176,6 +187,27 @@ inline bool protected_word(const string &s) {
       "never",  "don't",  "nunca", "jamás", "sin"};
   return keep.count(s);
 }
+// The high bits select a small contiguous range in each sorted index.
+// Preserve lower_bound semantics even when signatures collide.
+struct Buckets {
+  vector<unsigned> starts;
+  void build(const vector<U> &items) {
+    starts.assign(16385, 0);
+    for (U v : items)
+      starts[1 + (v >> 50)]++;
+    for (size_t i = 1; i < starts.size(); i++)
+      starts[i] += starts[i - 1];
+  }
+  auto first(const vector<U> &items, U key) const {
+    unsigned j = key >> 50;
+    auto it = items.begin() + starts[j], end = items.begin() + starts[j + 1];
+    if (end - it > 48)
+      return lower_bound(it, end, key);
+    while (it != end && *it < key)
+      ++it;
+    return it;
+  }
+};
 struct Lexicon {
   static constexpr size_t N = 40000, B = 200000;
   struct Word {
@@ -183,8 +215,10 @@ struct Lexicon {
     float freq;
   };
   vector<Word> words;
-  vector<unsigned> table = vector<unsigned>(1 << 17, 0);
+  static_assert(N <= UINT16_MAX);
+  vector<uint16_t> table = vector<uint16_t>(1 << 17, 0);
   vector<U> bi, index;
+  Buckets pairs, signatures;
   static U signature(string_view s) { return hashword(s) << 16; }
   explicit Lexicon(const string &base) {
     ifstream a(base + ".words"), b(base + ".bigrams");
@@ -217,6 +251,8 @@ struct Lexicon {
           index.push_back(signature(x.substr(0, j) + x.substr(j + 1)) | i);
     }
     sort(index.begin(), index.end());
+    pairs.build(bi);
+    signatures.build(index);
   }
   float freq(const string &s) const {
     auto pos = hashword(s) & (table.size() - 1);
@@ -229,15 +265,18 @@ struct Lexicon {
     return 0;
   }
   float pair(const string &a, const string &b) const {
-    auto key = join(hashword(a), hashword(b)) & ~U(255);
-    auto it = lower_bound(bi.begin(), bi.end(), key);
+    return pairHash(hashword(a), hashword(b));
+  }
+  float pairHash(U a, U b) const {
+    auto key = join(a, b) & ~U(255);
+    auto it = pairs.first(bi, key);
     return it == bi.end() || (*it & ~U(255)) != key ? 0 : float(*it & 255) / 8;
   }
   Words find(const string &x) const {
     vector<unsigned> ids;
     auto scan = [&](const string &s) {
       U key = signature(s);
-      auto it = lower_bound(index.begin(), index.end(), key);
+      auto it = signatures.first(index, key);
       for (int j = 0; it != index.end() && (*it & ~U(65535)) == key && j < 36;
            ++j, ++it)
         ids.push_back(*it & 65535);
