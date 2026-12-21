@@ -1,0 +1,46 @@
+# AdaptAffix 2.0 · experimental
+
+CPU post-editor for normalized text. Keep the source transcript and treat changes as suggestions. The 1.x pair scorer remains available in the parent directory. No source recordings, corpora, weights or feedback logs are distributed here. The portable C++17 scoring path has no Python dependency.
+
+### Design
+
+1. Preserve protected tokens, digits, very short words, unsupported letters and familiar contexts. The host supplies language and normalized UTF-8 tokens. Turkish lowercasing must distinguish I and İ.
+2. Search shared deletion signatures and a coarse sound key for nearby words. Turkish mode can remove one recognized suffix, try a related stem with a matching last vowel class and reattach the suffix. This approximate rule can propose nonexistent words. It is not a full morphological analyzer.
+3. Keep up to four replacements per position, ranked by unigrams, left and right bigrams, edit distance, sound similarity and affix features. The original word remains available. The search has no predetermined confusion pairs. It cannot insert missing words or merge or split tokens.
+4. Score the 24 features with a small feed-forward network. The optional reranker uses seven hashed word and suffix slots, learned positions, a single cross-attention query, a residual connection and a feed-forward output. In cascade mode, only candidates with an absolute classifier logit under 2.5 go to attention. This is a small Transformer-style reranker, not a generative language model.
+5. Change a token only if its best score exceeds the chosen threshold. The host should display differences to the user. Never execute a command on the strength of a predicted correction.
+
+### Train and run
+
+Build with GCC, GNU Make and Bash. Training needs NumPy and PyTorch on CPU. Use little-endian machines with 32-bit floats. All paths below are relative to this directory. Use a separate private directory for data.
+
+```sh
+make test
+umask 077
+mkdir -p local
+# Provide local/tr.exclude with held-out normalized phrases (at least 3 words each).
+# An empty file is acceptable only when no test corpus is involved.
+# Input rows are grouped by language, one language code + TAB + text per line.
+./collect local < corpus.tsv 2>local/collect.log
+./aff2 local/tr tr sample < contexts.txt > local/tr.rows
+python train.py local/model.aff local/tr.rows
+./aff2 local/tr tr parity local/model.aff 1 0 < local/model.aff.parity
+./aff2 local/tr tr predict local/model.aff 3 2 < normalized.txt
+./aff2 local/tr tr bench local/model.aff 3 2 < normalized.txt
+```
+
+The collector streams tr, en and es, each as one contiguous group. It ignores other source labels. Its normalization targets the Latin alphabets of these languages. Training counts are approximate. The collector periodically prunes rare terms and uses a bounded cancellation table for bigrams. The desktop training table uses 256 MiB plus dictionary storage. Inference reads up to 40,000 terms and 200,000 quantized bigrams per loaded language. Use a representative sample of normalized sentences with at least three words for contexts.txt. The sampler introduces random edits and lexically generated alternatives while retaining negative examples. Pass several .rows files to train a shared classifier.
+
+Modes 0, 1, 2 and 3 select the initial ranking, affix classifier, full attention and gated attention respectively. Tune each threshold on development data. The example threshold is illustrative. Mode 0 accepts a dash for the weight path. The bench command reports median and p95 microseconds, peak resident KiB on Linux, candidate-bearing positions, candidate count, attention calls and an output checksum. It measures warm token processing, excluding text normalization and loading. The dump command uses all scorers with space-delimited fields and semicolon-delimited candidates.
+
+### Correct a mistake
+
+The learn operation takes an explicit user correction and a zero-based position. The latest confirmation in the same immediate left and right context wins. Pass the original word to veto a change. Confirmed spellings are protected, and two confirmations can add a spelling to the general candidate pool. Protected commands remain outside this path.
+
+```sh
+umask 077
+echo 'ben yakın sabah gideceğim' | ./aff2 local/tr tr learn local/me.journal 1 yarın
+echo 'ben yakın sabah gideceğim' | ./aff2 local/tr tr predict local/model.aff 3 2 local/me.journal
+```
+
+The local journal holds the last 128 confirmations including surrounding words in plaintext. Use private local storage and a single writer. Delete the journal to reset personalization. Never commit it. The model never trains from raw predictions.

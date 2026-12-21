@@ -1,0 +1,6 @@
+/aff2
+/collect
+*.parity
+*.journal
+__pycache__/
+local/

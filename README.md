@@ -1,5 +1,7 @@
 # AdaptAffix
 
+[AdaptAffix 2.0 experimental](v2/README.md) supports dynamic candidates and local user corrections. The documentation below covers the original pair scorer.
+
 Which word fits the sentence? AdaptAffix scores alternatives from a vocabulary of easily confused words. It learns from plain UTF-8 text on a CPU. It requires a C++17 compiler, make and a shell. No neural runtime or pretrained weights are required.
 
 ## Try it
