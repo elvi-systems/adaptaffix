@@ -4,3 +4,4 @@
 *.journal
 __pycache__/
 local/
+demo/

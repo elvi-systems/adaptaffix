@@ -1,5 +1,7 @@
 # AdaptAffix 2.0 · experimental
 
+[Quick start and example pack](demo.md)
+
 CPU post-editor for normalized text. Keep the source transcript and treat changes as suggestions. The 1.x pair scorer remains available in the parent directory. No source recordings, corpora, weights or feedback logs are distributed here. The portable C++17 scoring path has no Python dependency.
 
 ### Design
