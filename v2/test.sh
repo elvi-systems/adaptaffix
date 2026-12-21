@@ -58,3 +58,40 @@ echo 'yarınsabah' | ./aff2 "$tmp/tr" tr learn "$tmp/keep" 0 yarınsabah
 test -z "$(echo 'yarınsabah' | ./aff2 "$tmp/tr" tr dump "$tmp/toy.aff" 18 3.25 "$tmp/keep")"
 test -z "$(echo '2yarınsabah' | ./aff2 "$tmp/tr" tr dump "$tmp/toy.aff" 18 3.25)"
 echo 'Review checks passed'
+# A phrase journal is separate from legacy single-word memory.
+journal="$tmp/phrase.journal"
+decision() { printf '%s\n%s\n' "$1" "$4" | ./aff2 - tr confirm "$2" "$3"; }
+apply_phrase() { echo "$1" | ./aff2 "$tmp/tr" tr predict "$tmp/toy.aff" 20 3.25 "$journal"; }
+decision 'yeni men es tik bugün' 1 3 mnestic > "$journal"
+test "$(apply_phrase 'yeni men es tik bugün')" = 'yeni mnestic bugün'
+decision 'yeni men es tik bugün' 1 3 mnestic >> "$journal"
+test "$(apply_phrase 'yeni men es tik yarın')" = 'yeni men es tik yarın'
+decision 'yeni men es tik güzel' 1 3 mnestic >> "$journal"
+test "$(apply_phrase 'yeni men es tik yarın')" = 'yeni men es tik yarın'
+echo 'yeni men es tik yarın' | ./aff2 "$tmp/tr" tr dump "$tmp/toy.aff" 19 3.25 "$journal" | grep -q 'transfer mnestic;'
+if echo 'yeni men es tik yarın' | ./aff2 "$tmp/tr" tr predict "$tmp/toy.aff" 19 3.25 "$journal" 2>/dev/null; then exit 1; fi
+test "$(apply_phrase 'eski men es tik yarın')" = 'eski men es tik yarın'
+decision 'yeni men es tik bugün' 1 3 'men es tik' >> "$journal"
+test "$(apply_phrase 'yeni men es tik bugün')" = 'yeni men es tik bugün'
+test "$(apply_phrase 'yeni men es tik yarın')" = 'yeni men es tik yarın'
+decision 'yarınsabaherken' 0 1 'yarın sabah erken' > "$journal"
+test "$(apply_phrase 'yarınsabaherken')" = 'yarın sabah erken'
+decision 'yarınsabaherken' 0 1 'yarınsabaherken' >> "$journal"
+test "$(apply_phrase 'yarınsabaherken')" = 'yarınsabaherken'
+decision 'il an ver' 0 2 ilan > "$journal"
+decision 'il an ver' 1 2 anver >> "$journal"
+test "$(apply_phrase 'il an ver')" = 'il an ver'
+for bad in 'sil' 'no' '42' '' 'bir iki üç dört beş'; do
+  if decision 'yeni ses' 1 1 "$bad" 2>/dev/null; then exit 1; fi
+done
+if decision 'yeni ses' 1 2 ses 2>/dev/null; then exit 1; fi
+if decision 'yeni ses' -1 1 ses 2>/dev/null; then exit 1; fi
+echo '< > 2 yalnız' > "$journal"
+if apply_phrase 'yalnız' 2>/dev/null; then exit 1; fi
+for i in {1..129}; do echo '< > 1 tek bir'; done > "$journal"
+if apply_phrase 'tek' 2>/dev/null; then exit 1; fi
+echo 'Phrase journal checks passed'
+decision 'bu defter' 0 1 şu > "$journal"
+test "$(apply_phrase 'bu defter')" = 'bu defter'
+decision 'bana bu defter' 1 1 şu > "$journal"
+test "$(apply_phrase 'bana bu defter')" = 'bana şu defter'

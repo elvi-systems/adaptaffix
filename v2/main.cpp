@@ -1,4 +1,4 @@
-#include "spans.hpp"
+#include "journal.hpp"
 #include <chrono>
 #include <memory>
 #include <random>
@@ -88,6 +88,7 @@ struct Choice {
   float ng, aa, tx, gate;
 };
 struct Runtime {
+  Journal journal;
   Engine e;
   Model m{};
   unique_ptr<Spans> spans;
@@ -144,6 +145,7 @@ struct Runtime {
     }
     if (guard)
       loops(w, graph, terminal);
+    journal.apply(w, graph);
     if (dump) {
       for (size_t i = 0; i < w.size(); i++)
         for (auto &a : graph[i]) {
@@ -158,8 +160,8 @@ struct Runtime {
   }
   Words run(const Words &w, int mode, float threshold, bool dump) {
     if (mode >= 5)
-      return spanRun(w, threshold, dump, mode >= 6,
-                     mode == 14 || mode == 16 || mode == 18, mode >= 16);
+      return spanRun(w, threshold, dump, mode >= 6, mode == 14 || mode >= 16,
+                     mode >= 16);
     Words result = w;
     for (int i = 0; i < int(w.size()); i++) {
       auto opts = e.propose(w, i);
@@ -223,10 +225,32 @@ int main(int argc, char **argv) try {
   cin.tie(nullptr);
   cout.precision(9);
   if (argc < 4)
-    throw runtime_error(
-        "usage: aff2 PACK_BASE LANG sample|dump|predict|bench|learn [WEIGHTS "
-        "MODE THRESHOLD [MEMORY]]");
+    throw runtime_error("usage: aff2 PACK_BASE LANG "
+                        "sample|dump|predict|bench|learn|confirm [WEIGHTS "
+                        "MODE THRESHOLD [MEMORY]]");
   string op = argv[3], line;
+  if (op == "confirm") {
+    if (argc != 6 || !getline(cin, line))
+      throw runtime_error(
+          "confirm START LENGTH requires input and replacement lines");
+    auto w = split(line);
+    if (!getline(cin, line))
+      throw runtime_error("missing replacement");
+    auto num = [](const string &s) {
+      if (s.empty() || s.find_first_not_of("0123456789") != string::npos)
+        throw runtime_error("invalid range");
+      return stoi(s);
+    };
+    int i = num(argv[4]), n = num(argv[5]);
+    if (n < 1 || n > 4 || int(w.size()) - n < i)
+      throw runtime_error("invalid phrase range");
+    Journal::Item entry{{w.begin() + i, w.begin() + i + n},
+                        split(line),
+                        at(w, i - 1),
+                        at(w, i + n)};
+    entry.write(cout);
+    return 0;
+  }
   Runtime rt(argv[1], argv[2]);
   if (op == "sample") {
     mt19937 rng(719);
@@ -253,11 +277,12 @@ int main(int argc, char **argv) try {
   float cut = stof(argv[6]);
   if (mode < 0 ||
       (mode > 3 && mode != 5 && mode != 6 && mode != 7 && mode != 8 &&
-       mode != 9 && mode != 14 && mode != 16 && mode != 18) ||
+       mode != 9 && mode != 14 && mode != 16 && mode != 18 && mode != 19 &&
+       mode != 20) ||
       !isfinite(cut))
     throw runtime_error("bad mode/threshold");
-  if (mode == 18 && op != "dump" && op != "bench")
-    throw runtime_error("mode 18 is review only. Use dump or bench");
+  if ((mode == 18 || mode == 19) && op != "dump" && op != "bench")
+    throw runtime_error("modes 18 and 19 are review only. Use dump or bench");
   if (mode >= 5)
     rt.spans = make_unique<Spans>(rt.e);
   if (mode >= 7)
@@ -270,7 +295,15 @@ int main(int argc, char **argv) try {
     rt.spans->phrases.cautious = true;
   if (mode)
     rt.m.load(argv[4]);
-  if (argc == 8)
+  if (mode == 19 || mode == 20) {
+    rt.journal.transfer = mode == 19;
+    if (argc != 8)
+      throw runtime_error("a separate phrase journal is required");
+    ifstream file(argv[7]);
+    if (!file)
+      throw runtime_error("cannot open phrase journal");
+    rt.journal.load(file);
+  } else if (argc == 8)
     rt.e.mem.load(argv[7]);
   if (op == "parity") {
     Candidate c{};

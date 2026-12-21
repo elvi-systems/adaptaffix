@@ -1,4 +1,4 @@
-# AdaptAffix 2.7 · experimental
+# AdaptAffix 2.8 · experimental
 
 [Quick start and example pack](demo.md)
 
@@ -148,3 +148,20 @@ A record like `0 1 3.6875 seam yarın sabah erken;` means that token 0 could bec
 In a text stress test with one missing space per input, hypothetical selection at 3.25 reduced word edits from 333 to 261 across 253 examples. Exact matches rose from 85 to 122. Both decoders left one error on 132 intact controls. The same procedure on 216 stored speech transcripts raised errors from 752 to 758. This is why the new suggestions are for review only. No new dictionary or model is needed.
 
 In a separate simulation on the same 132 prompts we concatenated three adjacent words per sentence. The previous path reconstructed 3 sentences exactly. Hypothetical use of mode 18 reconstructed 53. These text corruptions are artificial and do not measure speech recognition.
+
+## 2.8 · Local phrase decisions
+
+Record one to four normalized source tokens and one to four replacement tokens. Only explicit decisions should enter a journal. For an insertion or deletion, include a shared adjacent token on both sides of the edit. Separate journals by user and language. The journal stores plaintext including the two immediate neighbors. Keep it private, outside version control. The CLI never updates a journal during prediction.
+
+```sh
+umask 077
+dir=$(mktemp -d)
+printf 'yeni men es tik bugün\nmnestic\n' | ./aff2 - tr confirm 1 3 > "$dir/local.journal"
+echo 'yeni men es tik bugün' | ./aff2 demo/tr tr predict demo/model.aff 20 3.25 "$dir/local.journal"
+```
+
+The arguments to confirm are the zero-based start and source length. The second line is the replacement. The command prints one record in the format `left right count source... replacement...`. The file accepts at most 128 records of up to 350 bytes each. Manage rotation in the host. The latest entry for a phrase with the same immediate neighbors wins. To veto edits there, confirm the original phrase unchanged. Overlapping matches preserve the input range. Digits, protected words and unsupported tokens cannot be recorded as source or target.
+
+Mode 20 uses exact neighbors, including sentence edges. A one-word substitution involving a word of at most two letters needs two real neighbors. Other positions retain mode 16 behavior. Mode 19 adds suggestions when two different contexts support the same neighbor on one side and all stored targets agree. Only dump and bench accept mode 19. Filter dump records for transfer and ask the user first. Context matching cannot identify the speaker's intent. Keep original text for undo. A journal used by the older learn command has a different format.
+
+The 2.8 test used simulated confirmations from separate development prompts. Mode 20 gave 3,142 exact sentences out of 6,000 synthetic inputs, up from 3,061. All gains came from familiar patterns. On 216 stored speech transcripts no output changed. The score is still 83.27% by 100 × (1 − WER). In a separate ambiguity probe, automatic one-sided transfer would have damaged all 72 deliberately literal uses. This is why transfer is restricted to review.
