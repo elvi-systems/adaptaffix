@@ -1,5 +1,5 @@
 #pragma once
-#include "engine.hpp"
+#include "compact.hpp"
 namespace aff {
 // Normalized Turkish graphemes. Preserve vowel distinctions except ı/i,
 // model soft g as lengthening, and collapse common voicing alternations.
@@ -35,7 +35,9 @@ struct Arc {
 struct Spans {
   Engine &e;
   vector<U> phon;
-  explicit Spans(Engine &engine) : e(engine) {
+  Tail tail;
+  PairDirectory directory;
+  explicit Spans(Engine &engine) : e(engine), directory(engine.lex) {
     if (e.tr) {
       for (size_t j = 0; j < e.lex.words.size(); ++j)
         phon.push_back(Lexicon::signature(trkey(e.lex.words[j].w)) | j);
@@ -69,6 +71,18 @@ struct Spans {
     }
     if (votes.size() == 1 && votes.begin()->second >= 2)
       add(1, {votes.begin()->first}, 6, "personal");
+    if (!f) {
+      auto rare = tail.lookup(a);
+      if (find(rare.begin(), rare.end(), a) == rare.end())
+        for (auto &b : rare) {
+          float support = lex.pair(l, b) + lex.pair(b, r);
+          bool accent = latin(a) == latin(b);
+          add(1, {b},
+              (accent && rare.size() == 1 ? 3.5f : 0.f) + .32f * support -
+                  distance2(latin(a), latin(b)),
+              "rare");
+        }
+    }
     if (e.tr && a.size() > 2) {
       auto key = Lexicon::signature(trkey(a));
       auto j = lower_bound(phon.begin(), phon.end(), key);
@@ -117,14 +131,17 @@ struct Spans {
     }
     if (!after && f && lex.freq(r)) {
       vector<pair<float, string>> bridge;
-      for (size_t j = 0; j < min(size_t(64), lex.words.size()); j++) {
-        auto &b = lex.words[j].w;
-        if (b == a || b == r || !editable(b))
+      U left = hashword(a), right = hashword(r);
+      for (auto [j, h] : directory.bridges) {
+        float p = directory.lookup(lex, left, h);
+        if (!p)
           continue;
-        float p = lex.pair(a, b);
-        if (p > 0 && lex.pair(b, r) > 0)
-          bridge.emplace_back(
-              .28f * (p + lex.pair(b, r)) - .23f * lex.freq(b) - 3, b);
+        float q = directory.lookup(lex, h, right);
+        if (!q)
+          continue;
+        auto &b = lex.words[j];
+        if (b.w != a && b.w != r)
+          bridge.emplace_back(.28f * (p + q) - .23f * b.freq - 3, b.w);
       }
       sort(bridge.rbegin(), bridge.rend());
       for (size_t j = 0; j < min(size_t(3), bridge.size()); j++)

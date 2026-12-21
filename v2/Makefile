@@ -1,6 +1,6 @@
 CXXFLAGS ?= -O3 -std=c++17 -Wall -Wextra -pedantic
 all: aff2 collect
-aff2: main.cpp engine.hpp spans.hpp
+aff2: main.cpp engine.hpp spans.hpp compact.hpp
 	$(CXX) $(CXXFLAGS) main.cpp -o $@
 collect: collect.cpp
 	$(CXX) $(CXXFLAGS) collect.cpp -o $@

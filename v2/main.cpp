@@ -147,7 +147,7 @@ struct Runtime {
   }
   Words run(const Words &w, int mode, float threshold, bool dump) {
     if (mode >= 5)
-      return spanRun(w, threshold, dump, mode == 6);
+      return spanRun(w, threshold, dump, mode >= 6);
     Words result = w;
     for (int i = 0; i < int(w.size()); i++) {
       auto opts = e.propose(w, i);
@@ -239,10 +239,13 @@ int main(int argc, char **argv) try {
     throw runtime_error("need weights, mode, threshold");
   int mode = stoi(argv[5]);
   float cut = stof(argv[6]);
-  if (mode < 0 || (mode > 3 && mode != 5 && mode != 6) || !isfinite(cut))
+  if (mode < 0 || (mode > 3 && mode != 5 && mode != 6 && mode != 7) ||
+      !isfinite(cut))
     throw runtime_error("bad mode/threshold");
   if (mode >= 5)
     rt.spans = make_unique<Spans>(rt.e);
+  if (mode == 7)
+    rt.spans->tail.load(argv[1]);
   if (mode)
     rt.m.load(argv[4]);
   if (argc == 8)

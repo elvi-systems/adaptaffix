@@ -5,6 +5,15 @@ int main(int argc, char **argv) {
   assert(argc == 2);
   Engine e(argv[1], true);
   Spans s(e);
+  Tail tail;
+  tail.pool = string(1, char(5)) + "kitap";
+  tail.idx = {Tail::prefix(tail.key("kitap"))};
+  assert(tail.lookup("kitab") == Words{"kitap"});
+  assert(tail.lookup("kalem").empty());
+  for (auto &a : e.lex.words)
+    for (auto &b : e.lex.words)
+      assert(s.directory.lookup(e.lex, hashword(a.w), hashword(b.w)) ==
+             e.lex.pair(a.w, b.w));
   auto has = [&](string text, int pos, string kind, string expected) {
     for (auto &arc : s.options(split(text), pos))
       if (arc.reason == kind && arc.out == split(expected))

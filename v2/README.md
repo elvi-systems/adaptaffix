@@ -1,4 +1,4 @@
-# AdaptAffix 2.0 · experimental
+# AdaptAffix 2.2 · experimental
 
 [Quick start and example pack](demo.md)
 
@@ -71,3 +71,13 @@ With a trained model and normalized lowercase input, try the following commands.
 ```
 
 In these modes each semicolon-delimited dump entry contains the inclusive input start, exclusive end, score, rule and output tokens. Indices start at zero. Legacy modes 0–3 retain their original format. No change to AAF2 weights is required.
+
+## 2.2 · Compact lookup
+
+Mode 7 adds a second pronunciation index to mode 6. It reads rows 40,001 through 120,000 from the same frequency-ranked word file. It stores one length-prefixed string per eligible entry plus an eight-byte index entry. The lookup verifies the full sound key after a hash match. Only unknown tokens request up to eight candidates. Small packs, including the demo, have no tail. Modes 5–7 now narrow pair lookups using a directory of 16,384 buckets.
+
+```bash
+./aff2 local/tr tr predict local/model.aff 7 3.25 < normalized.txt
+```
+
+The replay score rose by just one net word edit over mode 6. Start with mode 5 for review, especially if repetitions are meaningful. All span modes are experimental. The score threshold must be validated for your corpus.
