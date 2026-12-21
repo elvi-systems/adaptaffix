@@ -1,5 +1,6 @@
-#include "engine.hpp"
+#include "spans.hpp"
 #include <chrono>
+#include <memory>
 #include <random>
 #include <sys/resource.h>
 using namespace aff;
@@ -89,6 +90,7 @@ struct Choice {
 struct Runtime {
   Engine e;
   Model m{};
+  unique_ptr<Spans> spans;
   size_t calls = 0, positions = 0, proposals = 0;
   Runtime(const string &base, string lang) : e(base, lang == "tr") {}
   Choice scores(const Candidate &c, int mode) {
@@ -102,7 +104,50 @@ struct Runtime {
     return {c.text, c.rank, aa + prior, tx + prior,
             (abs(aa) < 2.5f ? tx : aa) + prior};
   }
+  Words spanRun(const Words &w, float cut, bool dump, bool guard) {
+    vector<vector<Arc>> graph(w.size());
+    for (int i = 0; i < int(w.size()); i++) {
+      auto &arcs = graph[i];
+      arcs = spans->options(w, i);
+      for (auto &c : e.propose(w, i)) {
+        if (editable(c.text))
+          arcs.push_back({i + 1, {c.text}, scores(c, 3).gate, "base"});
+      }
+      for (auto it = e.mem.entries.rbegin(); it != e.mem.entries.rend(); ++it)
+        if (it->wrong == w[i] && it->left == at(w, i - 1) &&
+            it->right == at(w, i + 1)) {
+          arcs.clear();
+          if (editable(w[i]) && editable(it->right_word) &&
+              it->right_word != w[i])
+            arcs.push_back({i + 1, {it->right_word}, 100, "confirmed"});
+          if (i) {
+            auto &prev = graph[i - 1];
+            prev.erase(remove_if(prev.begin(), prev.end(),
+                                 [&](const Arc &a) { return a.end > i; }),
+                       prev.end());
+          }
+          break;
+        }
+      positions += !arcs.empty();
+      proposals += arcs.size();
+    }
+    if (guard)
+      loops(w, graph);
+    if (dump) {
+      for (size_t i = 0; i < w.size(); i++)
+        for (auto &a : graph[i]) {
+          cout << i << " " << a.end << " " << a.score << " " << a.reason;
+          for (auto &t : a.out)
+            cout << " " << t;
+          cout << ";";
+        }
+      cout << "\n";
+    }
+    return decode(w, graph, cut);
+  }
   Words run(const Words &w, int mode, float threshold, bool dump) {
+    if (mode >= 5)
+      return spanRun(w, threshold, dump, mode == 6);
     Words result = w;
     for (int i = 0; i < int(w.size()); i++) {
       auto opts = e.propose(w, i);
@@ -194,8 +239,10 @@ int main(int argc, char **argv) try {
     throw runtime_error("need weights, mode, threshold");
   int mode = stoi(argv[5]);
   float cut = stof(argv[6]);
-  if (mode < 0 || mode > 3 || !isfinite(cut))
+  if (mode < 0 || (mode > 3 && mode != 5 && mode != 6) || !isfinite(cut))
     throw runtime_error("bad mode/threshold");
+  if (mode >= 5)
+    rt.spans = make_unique<Spans>(rt.e);
   if (mode)
     rt.m.load(argv[4]);
   if (argc == 8)
@@ -240,7 +287,7 @@ int main(int argc, char **argv) try {
           count += s.size();
       }
     } else if (op == "dump") {
-      rt.run(w, 4, cut, true);
+      rt.run(w, mode >= 5 ? mode : 4, cut, true);
     } else if (op == "predict") {
       auto result = rt.run(w, mode, cut, false);
       for (size_t i = 0; i < result.size(); i++)

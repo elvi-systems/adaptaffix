@@ -27,4 +27,6 @@ echo 'yarın sabah erken kalkalım' > "$tmp/contexts"
 for i in {1..200};do echo 'yarın sabah erken kalkalım'; done |python domain.py > "$tmp/tr.domain"
 test -s "$tmp/tr.domain"
 test "$(echo 'yarın sabah erkan kalkalım' | ./aff2 "$tmp/tr" tr predict - 0 1)" = 'yarın sabah erken kalkalım'
+${CXX:-c++} -std=c++17 span_test.cpp -o "$tmp/check"
+"$tmp/check" "$tmp/tr"
 echo 'ok'

@@ -50,3 +50,24 @@ The local journal holds the last 128 confirmations including surrounding words i
 ### Optional domain vocabulary
 
 To propose additional spellings from recurring neighbors in independent training data run `python domain.py < clean_training.txt > local/tr.domain`. Remove this file to disable the extension. It keeps up to 12 likely adjacent words per context with a minimum of four observations, and permits an extra edit for context-supported words. It also adds the difference in local support to the rankers. A repetitive domain can cause confident changes in ordinary conversations. Calibrate with the same vocabulary configuration and evaluate independently.
+
+## 2.1 · Span decoding
+
+Mode 5 expands the cascade with a graph of alternative word boundaries. Each edge consumes one or two input tokens and emits one or two words. The decoder maximizes the sum of scores above the supplied cutoff over non-overlapping edits. Unchanged paths cost zero and win ties. The scores are heuristics, not probabilities.
+
+- Split an unknown token, combine a pair or move a misplaced space. A shifted boundary needs corpus evidence for the new pair.
+- Try up to three missing words among the 64 most common terms when both adjacent pairs have evidence. This cannot reconstruct a missing clause.
+- Turkish adds a compact sound index for soft ğ, vowel and voicing variants. These rules can confuse distinct words.
+- Two confirmations with the same source and a shared neighbor can suggest a personal term in a new context. Exact local corrections override suggestions. A conflicting partial vote suppresses the partial rule. Evaluate this separately before enabling it.
+
+Mode 6 also considers collapsing five or more adjacent identical blocks of 4–32 words with at least four distinct words and 24 redundant tokens. Its score of 101 can bypass the ordinary threshold of 99. Even intentional repetitions may be lost. Keep original text and request review. Use mode 5 to disable this rule.
+
+With a trained model and normalized lowercase input, try the following commands.
+
+```bash
+./aff2 local/tr tr predict local/model.aff 5 3.25 < normalized.txt
+./aff2 local/tr tr dump local/model.aff 6 3.25 < normalized.txt
+./aff2 local/tr tr bench local/model.aff 6 3.25 < normalized.txt
+```
+
+In these modes each semicolon-delimited dump entry contains the inclusive input start, exclusive end, score, rule and output tokens. Indices start at zero. Legacy modes 0–3 retain their original format. No change to AAF2 weights is required.

@@ -29,3 +29,12 @@ python3 domain.py < demo/contexts > demo/tr.domain
 python3 train.py demo/model.aff demo/examples
 ./aff2 demo/tr tr parity demo/model.aff 1 0 < demo/model.aff.parity
 ```
+
+## Inspect a missing space
+
+```bash
+echo 'yarınsabah erken' | ./aff2 demo/tr tr dump demo/model.aff 5 1
+echo 'yarınsabah erken' | ./aff2 demo/tr tr predict demo/model.aff 5 1
+```
+
+The split edge emits two words for input token zero. The cutoff of 1 is for this toy example only.
