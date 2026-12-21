@@ -47,3 +47,11 @@ echo 'yarınsabaherken' | ./aff2 demo/tr tr predict demo/model.aff 8 1
 ```
 
 Expected output is `yarın sabah erken`. The toy TSV is supplied in the Linux archive. To reproduce it from source, create two tab-separated rows with IDs toy1 and toy2, both with erkan as the input and erken as the correction. These are invented for this demonstration only.
+
+## Try mode 14
+
+```sh
+echo 'yarınsabaherken' | ./aff2 demo/tr tr predict demo/model.aff 14 1
+```
+
+All three words are longer than two letters. The new guard leaves this split unchanged.

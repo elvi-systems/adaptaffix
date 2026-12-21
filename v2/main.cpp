@@ -104,7 +104,8 @@ struct Runtime {
     return {c.text, c.rank, aa + prior, tx + prior,
             (abs(aa) < 2.5f ? tx : aa) + prior};
   }
-  Words spanRun(const Words &w, float cut, bool dump, bool guard) {
+  Words spanRun(const Words &w, float cut, bool dump, bool guard,
+                bool guardShort) {
     vector<vector<Arc>> graph(w.size());
     for (int i = 0; i < int(w.size()); i++) {
       auto &arcs = graph[i];
@@ -112,6 +113,16 @@ struct Runtime {
       for (auto &c : e.propose(w, i)) {
         if (editable(c.text))
           arcs.push_back({i + 1, {c.text}, scores(c, 3).gate, "base"});
+      }
+      if (guardShort) {
+        // A short fragment can be a legitimate article or suffix. Discount
+        // the proposed split while retaining it for human review.
+        for (auto &a : arcs) {
+          if (a.end == i + 1 && a.out.size() > 1 &&
+              any_of(a.out.begin(), a.out.end(),
+                     [](const string &t) { return latin(t).size() <= 2; }))
+            a.score -= 4;
+        }
       }
       for (auto it = e.mem.entries.rbegin(); it != e.mem.entries.rend(); ++it)
         if (it->wrong == w[i] && it->left == at(w, i - 1) &&
@@ -147,7 +158,7 @@ struct Runtime {
   }
   Words run(const Words &w, int mode, float threshold, bool dump) {
     if (mode >= 5)
-      return spanRun(w, threshold, dump, mode >= 6);
+      return spanRun(w, threshold, dump, mode >= 6, mode == 14);
     Words result = w;
     for (int i = 0; i < int(w.size()); i++) {
       auto opts = e.propose(w, i);
@@ -241,7 +252,7 @@ int main(int argc, char **argv) try {
   float cut = stof(argv[6]);
   if (mode < 0 ||
       (mode > 3 && mode != 5 && mode != 6 && mode != 7 && mode != 8 &&
-       mode != 9) ||
+       mode != 9 && mode != 14) ||
       !isfinite(cut))
     throw runtime_error("bad mode/threshold");
   if (mode >= 5)

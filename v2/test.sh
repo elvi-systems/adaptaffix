@@ -42,4 +42,10 @@ open(sys.argv[1],'wb').write(b'AAF2'+bytes(34498*4))
 PY
 echo 'ya rınsabah erken' | ./aff2 "$tmp/tr" tr dump "$tmp/toy.aff" 8 1 | grep -q '0 3 .*respacing yarın sabah erken'
 if echo 'ya rınsabah erken' | ./aff2 "$tmp/tr" tr dump "$tmp/toy.aff" 8 1 "$tmp/veto" | grep -q '0 3 '; then exit 1; fi
+printf 'P 128 bir ay\nP 128 yarın sabah\n' > "$tmp/tr.phrases"
+for mode in 8 14; do
+    printf 'biray\nyarınsabah\n' | ./aff2 "$tmp/tr" tr predict "$tmp/toy.aff" "$mode" 1 > "$tmp/out$mode"
+done
+printf 'bir ay\nyarın sabah\n' | diff - "$tmp/out8"
+printf 'biray\nyarın sabah\n' | diff - "$tmp/out14"
 echo 'ok'

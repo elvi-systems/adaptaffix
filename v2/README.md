@@ -1,4 +1,4 @@
-# AdaptAffix 2.3 · experimental
+# AdaptAffix 2.4 · experimental
 
 [Quick start and example pack](demo.md)
 
@@ -96,3 +96,15 @@ python phrases.py local/tr.contexts local/train.tsv > local/tr.phrases
 Each P row holds a count and phrase. Each E row holds a count and two short character strings with a dash for the empty side. The pack can contain sensitive training phrases. Keep personal files local and exclude all evaluation material. The builder expects a finite training sample and keeps counts in RAM. Only the decoder runs on-device.
 
 The decoder concatenates up to three input words. It probes a packed index for an exact normalized spelling and, if a word is unfamiliar, tries one learned edit at each matching position. It verifies the full key on lookup. There is no free-form generation. Very long, unfamiliar or heavily distorted phrases often remain unchanged. Accuracy varied by language and the stricter mode regressed in our replay. Keep these as opt-in experiments.
+
+## 2.4 · Optional short-word guard
+
+Mode 14 uses the same sidecar, weights and loop handling as mode 8. If a single input token would split into multiple words and at least one output has at most two normalized letters, it subtracts four score units. This is a heuristic. A low cutoff can still allow the edit. Modes 10–13 were reserved for research and are not shipped.
+
+```sh
+./aff2 local/tr tr predict local/model.aff 14 3.25 < normalized.txt
+```
+
+Use mode 8 when joining an article or preposition to a neighboring word is a common input error. Mode 14 can help when legitimate words are getting split into fragments. Both are review modes. Keep original text and never use these proposals to authorize actions.
+
+We chose this penalty after looking at the replay. The same 216 transcripts had 776 errors in mode 14 and 783 in mode 8. On new text-only prompts with a missing space beside a short word, mode 14 left 159 word edits versus 90 in mode 8. This separate stress test uses simulated corruption and does not estimate recognition accuracy.
