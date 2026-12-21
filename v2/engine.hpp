@@ -296,6 +296,7 @@ constexpr int F = 24, D = 16, L = 7, H = 2048;
 struct Candidate {
   string text;
   float rank;
+  float domain_delta;
   array<float, F> f;
   array<int, L> ids;
 };
@@ -304,11 +305,24 @@ struct Engine {
   Lexicon lex;
   Memory mem;
   bool tr;
-  Engine(const string &base, bool tr) : lex(base), tr(tr) {}
+  map<pair<string, char>, vector<pair<string, int>>> domain;
+  Engine(const string &base, bool tr) : lex(base), tr(tr) {
+    ifstream in(base + ".domain");
+    string a, b;
+    char side;
+    int n;
+    int count = 0;
+    while (in >> a >> side >> b >> n) {
+      if (++count > 98304 || n < 1 || a.size() > 128 || b.size() > 128)
+        throw runtime_error("bad domain data");
+      domain[{a, side}].push_back({b, n});
+    }
+  }
   vector<Candidate> propose(const Words &w, int i) {
     auto &s = w[i];
     auto x = latin(s);
-    if (x.size() < 3 || x.size() > 22 || protected_word(s))
+    if (x.size() < (domain.empty() ? 3 : 2) || x.size() > 22 ||
+        protected_word(s))
       return {};
     auto l = at(w, i - 1), r = at(w, i + 1);
     string learned;
@@ -322,9 +336,23 @@ struct Engine {
     if (learned == s || (personal.count(s) && learned.empty()))
       return {};
     float a = lex.freq(s), b = lex.pair(l, s), c = lex.pair(s, r);
-    if (learned.empty() && ((b && c) || (a > 18 && (b || c))))
+    map<string, float> evidence;
+    if (!domain.empty()) {
+      for (auto key : {make_pair(l, 'r'), make_pair(r, 'l')}) {
+        auto found = domain.find(key);
+        if (found == domain.end())
+          continue;
+        for (auto &p : found->second)
+          evidence[p.first] += log2(1.f + p.second);
+      }
+    }
+    if (learned.empty() && evidence.empty() &&
+        ((b && c) || (a > 18 && (b || c))))
       return {};
     auto pool = lex.find(x);
+    for (auto &item : evidence)
+      pool.push_back(item.first);
+    float prior = evidence.empty() ? 0 : evidence[s];
     int sx = tr ? suffix(x) : 0;
     if (sx && x.size() - sx >= 4 && !a) {
       auto base = x.substr(0, x.size() - sx);
@@ -364,11 +392,12 @@ struct Engine {
       auto py = sound(y);
       int dist = distance2(x, y);
       bool confirmed = t == learned;
-      if (!confirmed && dist > 1 && ph != py)
+      float ev = evidence.count(t) ? evidence.at(t) : 0;
+      if (!confirmed && dist > (ev > 0 ? 2 : 1) && ph != py)
         continue;
       float u = lex.freq(t), v = lex.pair(l, t), z = lex.pair(t, r);
       bool known = personal.count(t);
-      if (!confirmed && !known && !v && !z && a > 0)
+      if (!confirmed && !known && !ev && !v && !z && a > 0)
         continue;
       int sy = tr ? suffix(y) : 0;
       float tail =
@@ -378,6 +407,8 @@ struct Engine {
       float rank = (u - a) * .16f + (v + z - b - c) * .55f - 1.3f * dist +
                    1.5f * (ph == py) + .4f * tail + .25f * stem + known +
                    100 * confirmed;
+      float delta = ev - prior;
+      rank += delta;
       array<float, F> f = {a / 20,
                            u / 20,
                            b / 16,
@@ -404,6 +435,7 @@ struct Engine {
                            float(confirmed)};
       best.push_back({t,
                       rank,
+                      delta,
                       f,
                       {token(at(w, i - 2)), token(l), token(s), token(t),
                        token(r), token(at(w, i + 2)),

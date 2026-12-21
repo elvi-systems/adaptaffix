@@ -44,3 +44,7 @@ echo 'ben yakın sabah gideceğim' | ./aff2 local/tr tr predict local/model.aff 
 ```
 
 The local journal holds the last 128 confirmations including surrounding words in plaintext. Use private local storage and a single writer. Delete the journal to reset personalization. Never commit it. The model never trains from raw predictions.
+
+### Optional domain vocabulary
+
+To propose additional spellings from recurring neighbors in independent training data run `python domain.py < clean_training.txt > local/tr.domain`. Remove this file to disable the extension. It keeps up to 12 likely adjacent words per context with a minimum of four observations, and permits an extra edit for context-supported words. It also adds the difference in local support to the rankers. A repetitive domain can cause confident changes in ordinary conversations. Calibrate with the same vocabulary configuration and evaluate independently.

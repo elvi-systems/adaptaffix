@@ -98,7 +98,9 @@ struct Runtime {
     bool use = mode == 2 || mode == 4 || (mode == 3 && abs(aa) < 2.5f);
     float tx = use ? m.transformer(c) : aa;
     calls += use;
-    return {c.text, c.rank, aa, tx, abs(aa) < 2.5f ? tx : aa};
+    float prior = c.domain_delta;
+    return {c.text, c.rank, aa + prior, tx + prior,
+            (abs(aa) < 2.5f ? tx : aa) + prior};
   }
   Words run(const Words &w, int mode, float threshold, bool dump) {
     Words result = w;
