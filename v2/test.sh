@@ -49,3 +49,12 @@ done
 printf 'bir ay\nyarın sabah\n' | diff - "$tmp/out8"
 printf 'biray\nyarın sabah\n' | diff - "$tmp/out14"
 echo 'ok'
+# Mode 18 never silently applies a new segment proposal.
+if echo 'yarınsabah' | ./aff2 "$tmp/tr" tr predict "$tmp/toy.aff" 18 3.25; then exit 1; fi
+printf 'yarınsabaherken\nyarınsabah\n' | ./aff2 "$tmp/tr" tr dump "$tmp/toy.aff" 18 3.25 > "$tmp/review"
+grep -q 'seam yarın sabah erken;' "$tmp/review"
+grep -q 'seam yarın sabah;' "$tmp/review"
+echo 'yarınsabah' | ./aff2 "$tmp/tr" tr learn "$tmp/keep" 0 yarınsabah
+test -z "$(echo 'yarınsabah' | ./aff2 "$tmp/tr" tr dump "$tmp/toy.aff" 18 3.25 "$tmp/keep")"
+test -z "$(echo '2yarınsabah' | ./aff2 "$tmp/tr" tr dump "$tmp/toy.aff" 18 3.25)"
+echo 'Review checks passed'

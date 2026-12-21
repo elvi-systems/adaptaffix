@@ -36,6 +36,7 @@ struct Arc {
 struct Spans {
   Engine &e;
   vector<U> phon;
+  bool seams = false;
   Tail tail;
   PhraseIndex phrases;
   PairDirectory directory;
@@ -110,6 +111,50 @@ struct Spans {
                   2,
               "split");
       }
+    // Recover missing spaces with dictionary words and local pair evidence.
+    // Preserve rare intact tokens and require support at the new boundary.
+    if (seams && !f && a.size() >= 5) {
+      auto rare = tail.lookup(a);
+      if (find(rare.begin(), rare.end(), a) == rare.end()) {
+        auto offer = [&](const Words &parts) {
+          float evidence = 0;
+          for (size_t j = 1; j < parts.size(); j++) {
+            float p = lex.pair(parts[j - 1], parts[j]);
+            if (!p)
+              return;
+            evidence += p;
+          }
+          float flank = lex.pair(l, parts.front()) + lex.pair(parts.back(), r);
+          bool shortPart = any_of(parts.begin(), parts.end(),
+                                  [](auto &x) { return latin(x).size() <= 2; });
+          if (shortPart && !flank)
+            return;
+          float score =
+              1.1f + .30f * evidence / (parts.size() - 1) + .25f * flank;
+          add(1, parts, score, "seam");
+        };
+        for (size_t j = 1; j < a.size(); j++) {
+          if ((a[j] & 192) == 128)
+            continue;
+          auto x = a.substr(0, j);
+          if (!lex.freq(x))
+            continue;
+          auto y = a.substr(j);
+          if (lex.freq(y))
+            offer({x, y});
+          for (size_t k = 1; k < y.size(); k++) {
+            if ((y[k] & 192) == 128)
+              continue;
+            auto m = y.substr(0, k);
+            if (!lex.freq(m) || !lex.pair(x, m))
+              continue;
+            auto z = y.substr(k);
+            if (lex.freq(z))
+              offer({x, m, z});
+          }
+        }
+      }
+    }
     if (!editable(r))
       return arcs;
     auto joined = a + r;

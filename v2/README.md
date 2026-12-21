@@ -1,4 +1,4 @@
-# AdaptAffix 2.6 · experimental
+# AdaptAffix 2.7 · experimental
 
 [Quick start and example pack](demo.md)
 
@@ -134,3 +134,17 @@ The two Linux release binaries produced identical mode 16 candidate dumps and pr
 | Spanish | 0.270 | 0.211 | 0.815 | 14.35 |
 
 Median of three process runs per version on an Intel i5-10210U, 72 transcripts per language, one warmup and five measured calls per input. Timings cover only post-editing after model loading. RSS covers the scorer process including the language pack. The development and evaluation language packs are private. The toy pack checks the interface only. No mobile battery measurement was made.
+
+## 2.7 · Review missing spaces
+
+Mode 18 offers a two- or three-word reading of a single unknown token. It reuses the existing word list and bigram table. For each possible UTF-8 split it requires every output word and every new internal pair to be known. A fragment of one or two letters also needs evidence from a neighboring word. Protected terms, personal vetoes and intact matches returned by the rare-word lookup remain guarded.
+
+```sh
+echo 'yarınsabaherken' | ./aff2 demo/tr tr dump demo/model.aff 18 3.25
+```
+
+A record like `0 1 3.6875 seam yarın sabah erken;` means that token 0 could become three words. The end index is exclusive. The score is a ranking feature, not a probability. Dump includes proposals below the threshold and older rules can propose the same text. Filter for the reason `seam`, deduplicate by range and output, then ask the user. Keep the original if the user declines. Only dump and bench accept mode 18. Use mode 16 for the previous prediction path.
+
+In a text stress test with one missing space per input, hypothetical selection at 3.25 reduced word edits from 333 to 261 across 253 examples. Exact matches rose from 85 to 122. Both decoders left one error on 132 intact controls. The same procedure on 216 stored speech transcripts raised errors from 752 to 758. This is why the new suggestions are for review only. No new dictionary or model is needed.
+
+In a separate simulation on the same 132 prompts we concatenated three adjacent words per sentence. The previous path reconstructed 3 sentences exactly. Hypothetical use of mode 18 reconstructed 53. These text corruptions are artificial and do not measure speech recognition.

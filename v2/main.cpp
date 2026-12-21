@@ -118,7 +118,7 @@ struct Runtime {
         // A short fragment can be a legitimate article or suffix. Discount
         // the proposed split while retaining it for human review.
         for (auto &a : arcs) {
-          if (a.end == i + 1 && a.out.size() > 1 &&
+          if (a.reason != "seam" && a.end == i + 1 && a.out.size() > 1 &&
               any_of(a.out.begin(), a.out.end(),
                      [](const string &t) { return latin(t).size() <= 2; }))
             a.score -= 4;
@@ -158,8 +158,8 @@ struct Runtime {
   }
   Words run(const Words &w, int mode, float threshold, bool dump) {
     if (mode >= 5)
-      return spanRun(w, threshold, dump, mode >= 6, mode == 14 || mode == 16,
-                     mode == 16);
+      return spanRun(w, threshold, dump, mode >= 6,
+                     mode == 14 || mode == 16 || mode == 18, mode >= 16);
     Words result = w;
     for (int i = 0; i < int(w.size()); i++) {
       auto opts = e.propose(w, i);
@@ -253,15 +253,19 @@ int main(int argc, char **argv) try {
   float cut = stof(argv[6]);
   if (mode < 0 ||
       (mode > 3 && mode != 5 && mode != 6 && mode != 7 && mode != 8 &&
-       mode != 9 && mode != 14 && mode != 16) ||
+       mode != 9 && mode != 14 && mode != 16 && mode != 18) ||
       !isfinite(cut))
     throw runtime_error("bad mode/threshold");
+  if (mode == 18 && op != "dump" && op != "bench")
+    throw runtime_error("mode 18 is review only. Use dump or bench");
   if (mode >= 5)
     rt.spans = make_unique<Spans>(rt.e);
   if (mode >= 7)
     rt.spans->tail.load(argv[1]);
   if (mode >= 8)
     rt.spans->phrases.load(argv[1]);
+  if (mode == 18)
+    rt.spans->seams = true;
   if (mode == 9)
     rt.spans->phrases.cautious = true;
   if (mode)
