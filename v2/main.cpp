@@ -105,7 +105,7 @@ struct Runtime {
             (abs(aa) < 2.5f ? tx : aa) + prior};
   }
   Words spanRun(const Words &w, float cut, bool dump, bool guard,
-                bool guardShort) {
+                bool guardShort, bool terminal) {
     vector<vector<Arc>> graph(w.size());
     for (int i = 0; i < int(w.size()); i++) {
       auto &arcs = graph[i];
@@ -143,7 +143,7 @@ struct Runtime {
       proposals += arcs.size();
     }
     if (guard)
-      loops(w, graph);
+      loops(w, graph, terminal);
     if (dump) {
       for (size_t i = 0; i < w.size(); i++)
         for (auto &a : graph[i]) {
@@ -158,7 +158,8 @@ struct Runtime {
   }
   Words run(const Words &w, int mode, float threshold, bool dump) {
     if (mode >= 5)
-      return spanRun(w, threshold, dump, mode >= 6, mode == 14);
+      return spanRun(w, threshold, dump, mode >= 6, mode == 14 || mode == 16,
+                     mode == 16);
     Words result = w;
     for (int i = 0; i < int(w.size()); i++) {
       auto opts = e.propose(w, i);
@@ -252,7 +253,7 @@ int main(int argc, char **argv) try {
   float cut = stof(argv[6]);
   if (mode < 0 ||
       (mode > 3 && mode != 5 && mode != 6 && mode != 7 && mode != 8 &&
-       mode != 9 && mode != 14) ||
+       mode != 9 && mode != 14 && mode != 16) ||
       !isfinite(cut))
     throw runtime_error("bad mode/threshold");
   if (mode >= 5)

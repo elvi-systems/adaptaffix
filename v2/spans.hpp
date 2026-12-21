@@ -154,7 +154,8 @@ struct Spans {
   }
 };
 // Optional decoder-loop guard. Preserve short or low-diversity repetitions.
-inline void loops(const Words &w, vector<vector<Arc>> &g) {
+inline void loops(const Words &w, vector<vector<Arc>> &g,
+                  bool terminal = false) {
   if (w.size() < 30)
     return;
   for (size_t i = 0; i < w.size(); ++i) {
@@ -168,6 +169,12 @@ inline void loops(const Words &w, vector<vector<Arc>> &g) {
       set<string> unique(w.begin() + i, w.begin() + i + width);
       if (unique.size() < 4)
         continue;
+      // Only consume a partial cycle at the very end. A new continuation
+      // after a shared prefix is evidence against cutting that prefix.
+      size_t tail = w.size() - j;
+      if (terminal && tail >= 4 && tail < width && 2 * tail >= width &&
+          equal(w.begin() + j, w.end(), w.begin() + i))
+        j = w.size();
       if (any_of(g.begin() + i, g.begin() + j, [](auto &row) {
             return any_of(row.begin(), row.end(),
                           [](auto &arc) { return arc.reason == "confirmed"; });

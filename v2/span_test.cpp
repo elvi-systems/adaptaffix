@@ -42,6 +42,32 @@ int main(int argc, char **argv) {
     loops(w, graph);
     assert(decode(w, graph, 3.25f) == (i >= 5 ? phrase : w));
   }
+  for (int count = 1; count <= 6; ++count) {
+    auto partial = w;
+    partial.insert(partial.end(), phrase.begin(), phrase.begin() + count);
+    vector<vector<Arc>> fresh(partial.size()), legacy(partial.size());
+    loops(partial, fresh, true);
+    loops(partial, legacy);
+    auto old = phrase;
+    if (count < 6)
+      old.insert(old.end(), phrase.begin(), phrase.begin() + count);
+    assert(decode(partial, legacy, 3.25f) == old);
+    assert(decode(partial, fresh, 3.25f) == (count < 4 ? old : phrase));
+    if (count < 6) {
+      partial.push_back("different");
+      old.push_back("different");
+      vector<vector<Arc>> more(partial.size());
+      loops(partial, more, true);
+      assert(decode(partial, more, 3.25f) == old);
+    }
+  }
+  auto confirmed = w;
+  confirmed.insert(confirmed.end(), phrase.begin(), phrase.begin() + 5);
+  vector<vector<Arc>> frozen(confirmed.size());
+  frozen.back().push_back(
+      {int(confirmed.size()), {"verified"}, 100, "confirmed"});
+  loops(confirmed, frozen, true);
+  assert(decode(confirmed, frozen, 3.25f).back() == "verified");
   vector<vector<Arc>> g(2);
   g[0] = {{2, {"joined"}, 8, "join"}, {1, {"a"}, 5, "word"}};
   g[1] = {{2, {"b"}, 5, "word"}};

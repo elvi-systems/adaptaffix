@@ -1,4 +1,4 @@
-# AdaptAffix 2.4 · experimental
+# AdaptAffix 2.5 · experimental
 
 [Quick start and example pack](demo.md)
 
@@ -108,3 +108,15 @@ Mode 14 uses the same sidecar, weights and loop handling as mode 8. If a single 
 Use mode 8 when joining an article or preposition to a neighboring word is a common input error. Mode 14 can help when legitimate words are getting split into fragments. Both are review modes. Keep original text and never use these proposals to authorize actions.
 
 We chose this penalty after looking at the replay. The same 216 transcripts had 776 errors in mode 14 and 783 in mode 8. On new text-only prompts with a missing space beside a short word, mode 14 left 159 word edits versus 90 in mode 8. This separate stress test uses simulated corruption and does not estimate recognition accuracy.
+
+## 2.5 · Optional partial-cycle cleanup
+
+Mode 16 extends mode 14. It applies the same long-loop detector, then checks for an incomplete final copy of the repeating block. The fragment must reach the end of the input, match the start of the block exactly and be at least four words and half a cycle long. A mismatched continuation keeps the whole tail. The detector skips a proposed span containing a confirmed correction. Older modes keep their previous behavior.
+
+```sh
+./aff2 local/tr tr dump local/model.aff 16 3.25 < normalized.txt
+```
+
+This handles one specific decoder failure. A speaker who intentionally repeats a phrase could lose genuine words. Use mode 5 to disable loop removal, keep the source transcript and display proposed edits. The loop proposal has a score of 101, so a cutoff of 99 still permits it.
+
+On the reused speech replay, two outliers explain the entire improvement from mode 14. Independent recordings are needed before making claims about accuracy in everyday use. No neural boundary model or additional weights are required.

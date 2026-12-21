@@ -55,3 +55,16 @@ echo 'yarınsabaherken' | ./aff2 demo/tr tr predict demo/model.aff 14 1
 ```
 
 All three words are longer than two letters. The new guard leaves this split unchanged.
+
+## Compare full and partial repeats
+
+```sh
+for mode in 14 16; do
+  {
+    for i in 1 2 3 4 5; do printf 'yarın sabah erken yola çıkalım beraber '; done
+    echo 'yarın sabah erken yola'
+  } | ./aff2 demo/tr tr predict demo/model.aff "$mode" 99
+done
+```
+
+Mode 14 keeps the four-word tail after the first complete copy. Mode 16 removes the matching tail as well.
