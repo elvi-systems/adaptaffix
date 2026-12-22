@@ -130,3 +130,6 @@ echo 'Phrase vote checks passed'
 ${CXX:-c++} -std=c++17 -Wall -Wextra -pedantic stable_test.cpp -o "$tmp/test_stable"
 "$tmp/test_stable"
 echo 'Stable alignment checks passed'
+${CXX:-c++} -std=c++17 -Wall -Wextra -pedantic history_test.cpp -o "$tmp/test_history"
+"$tmp/test_history"
+echo 'History checks passed'
