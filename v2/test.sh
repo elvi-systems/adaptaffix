@@ -127,3 +127,6 @@ echo 'Join checks passed'
 ${CXX:-c++} -std=c++17 -Wall -Wextra -pedantic phrase_vote_test.cpp -o "$tmp/test_phrase_vote"
 "$tmp/test_phrase_vote"
 echo 'Phrase vote checks passed'
+${CXX:-c++} -std=c++17 -Wall -Wextra -pedantic stable_test.cpp -o "$tmp/test_stable"
+"$tmp/test_stable"
+echo 'Stable alignment checks passed'

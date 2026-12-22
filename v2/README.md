@@ -1,6 +1,8 @@
-# AdaptAffix 2.15 · experimental
+# AdaptAffix 2.16 · experimental
 
 [Quick start and example pack](demo.md)
+[New in 2.16 · Stable substitutions](stable.md)
+
 [New in 2.15 · Phrase votes from recognition alternatives](phrase_vote.md)
 
 [New in 2.14 · Review a possible word join](join.md)
