@@ -95,3 +95,20 @@ decision 'bu defter' 0 1 şu > "$journal"
 test "$(apply_phrase 'bu defter')" = 'bu defter'
 decision 'bana bu defter' 1 1 şu > "$journal"
 test "$(apply_phrase 'bana bu defter')" = 'bana şu defter'
+
+# Repeated votes, protected words, ties, overlapping spans and phrase splits.
+check_review() {
+  test "$(printf '%s\n.\n' "$1" | ./aff2 review)" = "$2"
+}
+check_review $'yakın sabah\n0 0 1 3 yarın\n0 0 1 4 yarın' '.'
+check_review $'yakın sabah\n0 0 1 99 yarın\n1 0 1 1 yarın' $'0 1 4 2 yarın\n.'
+check_review $'hayır 2026\n0 0 1 2 evet\n1 0 1 2 evet\n0 1 2 2 bugün\n1 1 2 2 bugün' '.'
+check_review $'abc\n0 0 1 2 sil\n1 0 1 2 sil' '.'
+check_review $'abc\n0 0 1 1 def\n1 0 1 0.5 def' '.'
+check_review $'yarınsabah erken\n0 0 2 2 yarın\n1 0 2 2 yarın\n0 0 1 3 yarın sabah\n1 0 1 3 yarın sabah' $'0 1 6 2 yarın sabah\n.'
+check_review $'bir bir\n0 1 2 2\n1 1 2 2' $'1 2 4 2\n.'
+for bad in '0 0 2 1 x' '-1 0 1 3 x' '1 0 1 3x' '1 0 1 nan x'; do
+  if printf 'a\n%s\n.\n' "$bad" | ./aff2 review 2>/dev/null; then exit 1; fi
+done
+if printf 'a\n' | ./aff2 review 2>/dev/null; then exit 1; fi
+echo 'Agreement checks passed'

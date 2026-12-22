@@ -1,5 +1,7 @@
 # Five-minute tour
 
+[Compare suggestions from two sources](review.md)
+
 The Linux release includes a toy pack trained on the 30 invented Turkish lines in demo.txt. It exists for interface checks only. Its predictions do not represent benchmark accuracy. The C++ scorer requires no network, Python or microphone.
 
 From the extracted directory, run these commands in Bash.

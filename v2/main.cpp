@@ -1,3 +1,4 @@
+#include "agreement.hpp"
 #include "journal.hpp"
 #include <chrono>
 #include <memory>
@@ -224,6 +225,10 @@ int main(int argc, char **argv) try {
   ios::sync_with_stdio(false);
   cin.tie(nullptr);
   cout.precision(9);
+  if (argc == 2 && string(argv[1]) == "review") {
+    review(cin, cout);
+    return 0;
+  }
   if (argc < 4)
     throw runtime_error("usage: aff2 PACK_BASE LANG "
                         "sample|dump|predict|bench|learn|confirm [WEIGHTS "
