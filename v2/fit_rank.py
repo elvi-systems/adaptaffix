@@ -2,7 +2,7 @@
 import argparse
 import numpy as np
 
-def fit(features, labels, penalty=0.1):
+def _coefficients(features, labels, penalty):
     x = np.asarray(features, dtype=np.float64)
     y = np.asarray(labels, dtype=np.float64)
     if x.ndim != 2 or x.shape[1] not in (34,39) or y.shape != (len(x),):
@@ -34,6 +34,19 @@ def fit(features, labels, penalty=0.1):
         while rate > 1e-6 and objective(w-step*rate) > before:
             rate *= .5
         w -= rate * step
+    return w
+
+
+def fit(features, labels, penalty=0.1, *, damage=None, cost=0.5):
+    """Learn a benefit logit, optionally subtracting a weighted damage logit."""
+    w = _coefficients(features, labels, penalty)
+    if damage is not None:
+        if not np.isfinite(cost) or cost < 0:
+            raise ValueError("damage cost must be finite and nonnegative")
+        bad = _coefficients(features, damage, penalty)
+        if np.any((np.asarray(labels) == 1) & (np.asarray(damage) == 1)):
+            raise ValueError("an edit cannot improve and worsen the same example")
+        w -= cost * bad
     q = np.rint(w * 1024)
     if not np.isfinite(q).all() or q.min() < -32768 or q.max() > 32767:
         raise ValueError("rank head overflow, increase regularization")
@@ -43,6 +56,13 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument("archive", help="NPZ containing features and labels")
     parser.add_argument("--penalty", type=float, default=.1)
+    parser.add_argument("--damage-cost", type=float,
+                        help="subtract this multiple of the logit trained on damage")
     args = parser.parse_args()
     with np.load(args.archive, allow_pickle=False) as data:
-        print(*fit(data["features"], data["labels"], args.penalty))
+        options = {}
+        if args.damage_cost is not None:
+            if "damage" not in data:
+                parser.error("--damage-cost requires a damage array in the archive")
+            options = dict(damage=data["damage"], cost=args.damage_cost)
+        print(*fit(data["features"], data["labels"], args.penalty, **options))
