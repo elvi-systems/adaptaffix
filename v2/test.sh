@@ -115,3 +115,6 @@ echo 'Agreement checks passed'
 ${CXX:-c++} -std=c++17 -Wall -Wextra -pedantic rank_test.cpp -o "$tmp/test_rank"
 "$tmp/test_rank"
 echo 'Rank checks passed'
+${CXX:-c++} -std=c++17 -Wall -Wextra -pedantic nearby_test.cpp -o "$tmp/test_nearby"
+"$tmp/test_nearby"
+echo 'Nearby checks passed'

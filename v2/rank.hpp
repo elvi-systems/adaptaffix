@@ -5,8 +5,9 @@
 namespace aff {
 // Signed Q10 inputs. Column zero in weights is the intercept.
 // Features and weights belong to the host. No training or transcript storage.
-struct RankModel {
-  static constexpr unsigned dims = 34;
+template <unsigned D> struct LinearRank {
+  static_assert(D == 34 || D == 39, "supported feature count");
+  static constexpr unsigned dims = D;
   using Features = std::int16_t[dims];
   std::int16_t weights[dims + 1]{};
   std::int64_t score(const Features &features) const noexcept {
@@ -16,6 +17,9 @@ struct RankModel {
     return s;
   }
 };
+
+using RankModel = LinearRank<34>;
+using PhraseRank = LinearRank<39>;
 
 // Process starts in descending order. Each row may be empty.
 // ids are supplied by the host. Zero is reserved for keeping the input.
@@ -45,8 +49,10 @@ public:
     value[row] = value[row + 1];
     return true;
   }
-  bool offer(std::size_t end, std::uint32_t id, const RankModel &model,
-             const RankModel::Features &x, std::int16_t threshold) noexcept {
+  template <unsigned D>
+  bool offer(std::size_t end, std::uint32_t id, const LinearRank<D> &model,
+             const typename LinearRank<D>::Features &x,
+             std::int16_t threshold) noexcept {
     if (!ready || row == n || end <= row || end > n || !id)
       return false;
     const auto candidate =

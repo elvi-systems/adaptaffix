@@ -1,12 +1,12 @@
-"""Fit a local 34-feature review head from explicitly labelled candidates."""
+"""Fit a local 34- or 39-feature review head from explicitly labelled candidates."""
 import argparse
 import numpy as np
 
 def fit(features, labels, penalty=0.1):
     x = np.asarray(features, dtype=np.float64)
     y = np.asarray(labels, dtype=np.float64)
-    if x.ndim != 2 or x.shape[1] != 34 or y.shape != (len(x),):
-        raise ValueError("expected features [N,34] and labels [N]")
+    if x.ndim != 2 or x.shape[1] not in (34,39) or y.shape != (len(x),):
+        raise ValueError("expected features [N,34] or [N,39] and labels [N]")
     if not np.isfinite(x).all() or np.any(np.abs(x) >= 31.999):
         raise ValueError("features must fit signed Q10")
     if set(np.unique(y)) != {0., 1.}:
