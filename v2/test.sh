@@ -118,3 +118,6 @@ echo 'Rank checks passed'
 ${CXX:-c++} -std=c++17 -Wall -Wextra -pedantic nearby_test.cpp -o "$tmp/test_nearby"
 "$tmp/test_nearby"
 echo 'Nearby checks passed'
+${CXX:-c++} -std=c++17 -Wall -Wextra -pedantic gate_test.cpp -o "$tmp/test_gate"
+"$tmp/test_gate"
+python3 calibrate_test.py

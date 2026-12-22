@@ -1,6 +1,8 @@
-# AdaptAffix 2.12 · experimental
+# AdaptAffix 2.13 · experimental
 
 [Quick start and example pack](demo.md)
+[New in 2.13 · Per-language review thresholds](gate.md)
+
 [New in 2.12 · Penalize harmful edits during fitting](rank.md#learn-the-cost-of-a-wrong-edit)
 
 [New in 2.11 · Cross-boundary search](nearby.md)
