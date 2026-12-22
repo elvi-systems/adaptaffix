@@ -121,3 +121,6 @@ echo 'Nearby checks passed'
 ${CXX:-c++} -std=c++17 -Wall -Wextra -pedantic gate_test.cpp -o "$tmp/test_gate"
 "$tmp/test_gate"
 python3 calibrate_test.py
+${CXX:-c++} -std=c++17 -Wall -Wextra -pedantic join_test.cpp -o "$tmp/test_join"
+"$tmp/test_join"
+echo 'Join checks passed'
