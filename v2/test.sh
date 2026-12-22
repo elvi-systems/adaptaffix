@@ -124,3 +124,6 @@ python3 calibrate_test.py
 ${CXX:-c++} -std=c++17 -Wall -Wextra -pedantic join_test.cpp -o "$tmp/test_join"
 "$tmp/test_join"
 echo 'Join checks passed'
+${CXX:-c++} -std=c++17 -Wall -Wextra -pedantic phrase_vote_test.cpp -o "$tmp/test_phrase_vote"
+"$tmp/test_phrase_vote"
+echo 'Phrase vote checks passed'
