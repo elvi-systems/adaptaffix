@@ -112,3 +112,6 @@ for bad in '0 0 2 1 x' '-1 0 1 3 x' '1 0 1 3x' '1 0 1 nan x'; do
 done
 if printf 'a\n' | ./aff2 review 2>/dev/null; then exit 1; fi
 echo 'Agreement checks passed'
+${CXX:-c++} -std=c++17 -Wall -Wextra -pedantic rank_test.cpp -o "$tmp/test_rank"
+"$tmp/test_rank"
+echo 'Rank checks passed'

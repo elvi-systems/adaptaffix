@@ -1,6 +1,7 @@
-# AdaptAffix 2.9 · experimental
+# AdaptAffix 2.10 · experimental
 
 [Quick start and example pack](demo.md)
+[New in 2.10 · Local ranking for review](rank.md)
 
 [New in 2.9 · Review suggestions from multiple sources](review.md)
 
