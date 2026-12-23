@@ -1,4 +1,6 @@
-# AdaptAffix 2.18.1 · experimental
+# AdaptAffix 2.19.0 · experimental
+
+[New in 2.19 · Word form retrieval](form_index.md)
 
 [Quick start and example pack](demo.md)
 [New in 2.18.1 · Compact pair lookup](pair_index.md)

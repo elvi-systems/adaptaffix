@@ -137,3 +137,5 @@ echo 'History checks passed'
 "$tmp/sequence"
 "${CXX:-g++}" -std=c++17 -O2 -Wall -Wextra -pedantic pair_index_test.cpp -o "$tmp/pair_index"
 "$tmp/pair_index"
+"${CXX:-g++}" -std=c++17 -O2 -Wall -Wextra -pedantic form_index_test.cpp -o "$tmp/form_index"
+"$tmp/form_index"
