@@ -135,3 +135,5 @@ ${CXX:-c++} -std=c++17 -Wall -Wextra -pedantic history_test.cpp -o "$tmp/test_hi
 echo 'History checks passed'
 "${CXX:-g++}" -std=c++17 -O2 -Wall -Wextra -pedantic sequence_test.cpp -o "$tmp/sequence"
 "$tmp/sequence"
+"${CXX:-g++}" -std=c++17 -O2 -Wall -Wextra -pedantic pair_index_test.cpp -o "$tmp/pair_index"
+"$tmp/pair_index"

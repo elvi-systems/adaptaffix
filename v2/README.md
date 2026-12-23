@@ -1,6 +1,8 @@
-# AdaptAffix 2.18 · experimental
+# AdaptAffix 2.18.1 · experimental
 
 [Quick start and example pack](demo.md)
+[New in 2.18.1 · Compact pair lookup](pair_index.md)
+
 [New in 2.18 · Joint sequence review](sequence.md)
 
 [New in 2.17 · Review personal corrections with counterexamples](history.md)
