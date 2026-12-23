@@ -139,3 +139,6 @@ echo 'History checks passed'
 "$tmp/pair_index"
 "${CXX:-g++}" -std=c++17 -O2 -Wall -Wextra -pedantic form_index_test.cpp -o "$tmp/form_index"
 "$tmp/form_index"
+"${CXX:-g++}" -std=c++17 -O2 -Wall -Wextra -pedantic trusted_test.cpp -o "$tmp/trusted"
+"$tmp/trusted"
+echo 'Trusted vocabulary checks passed'
