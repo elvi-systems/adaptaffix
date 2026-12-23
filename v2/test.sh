@@ -133,3 +133,5 @@ echo 'Stable alignment checks passed'
 ${CXX:-c++} -std=c++17 -Wall -Wextra -pedantic history_test.cpp -o "$tmp/test_history"
 "$tmp/test_history"
 echo 'History checks passed'
+"${CXX:-g++}" -std=c++17 -O2 -Wall -Wextra -pedantic sequence_test.cpp -o "$tmp/sequence"
+"$tmp/sequence"
