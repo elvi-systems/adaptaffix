@@ -1,4 +1,6 @@
-# AdaptAffix 2.20.0 · experimental
+# AdaptAffix 2.21.0 · experimental
+
+[New in 2.21 · Review number spellings](cardinal.md)
 
 [New in 2.20 · Protect trusted forms during final review](trusted.md)
 

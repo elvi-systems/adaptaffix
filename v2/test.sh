@@ -142,3 +142,6 @@ echo 'History checks passed'
 "${CXX:-g++}" -std=c++17 -O2 -Wall -Wextra -pedantic trusted_test.cpp -o "$tmp/trusted"
 "$tmp/trusted"
 echo 'Trusted vocabulary checks passed'
+"${CXX:-g++}" -std=c++17 -O2 -Wall -Wextra -pedantic cardinal_test.cpp -o "$tmp/cardinal"
+"$tmp/cardinal"
+echo 'Cardinal checks passed'
